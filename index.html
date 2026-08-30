@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트 도어락</title>
+<style>
+  body {
+    margin: 0;
+    padding: 24px;
+    background: #0b0c1e;
+    font-family: -apple-system, "Malgun Gothic", sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .card {
+    max-width: 320px;
+    width: 100%;
+    background: #12142b;
+    border-radius: 24px;
+    padding: 1.5rem 1.25rem;
+    border: 1px solid #34366b;
+    box-sizing: border-box;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    background: #1c2049;
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: 10px;
+    color: #9a9dcf;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: #3d4285;
+    color: #f2f2fb;
+  }
+  .lock-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+  .lock-circle {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: #3d4285;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 19px;
+    font-weight: 500;
+    color: #f2f2fb;
+    margin: 0 0 4px;
+  }
+  .status {
+    text-align: center;
+    font-size: 13px;
+    color: #9a9dcf;
+    margin: 0 0 14px;
+    min-height: 18px;
+  }
+  .dots {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #2c2f5c;
+  }
+  .dot.filled {
+    background: #7d82d8;
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .key {
+    font-size: 19px;
+    height: 56px;
+    background: #1c2049;
+    border: 1px solid #2c2f5c;
+    border-radius: 14px;
+    color: #eceeff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .key:active { background: #262a52; }
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .btn-nfc {
+    background: #262a52;
+    border: 1px solid #3d4285;
+    color: #e8e9fb;
+  }
+  .btn-bell {
+    background: #c98a3a;
+    color: #1f1305;
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .btn-danger {
+    background: #3a1f22;
+    border: 1px solid #6b2c31;
+    color: #f0aab0;
+  }
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: #6a6da8;
+    margin: 12px 0 0;
+  }
+  .card-list {
+    margin-bottom: 12px;
+  }
+  .card-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1c2049;
+    border: 1px solid #2c2f5c;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    color: #eceeff;
+    font-size: 13px;
+  }
+  .card-item .id {
+    color: #9a9dcf;
+    font-size: 11px;
+  }
+  .remove-btn {
+    background: none;
+    border: none;
+    color: #e0808a;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .empty {
+    text-align: center;
+    color: #6a6da8;
+    font-size: 13px;
+    padding: 16px 0;
+  }
+  .hidden { display: none; }
+  .note {
+    font-size: 11px;
+    color: #6a6da8;
+    text-align: center;
+    margin: 0 0 12px;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="tabs">
+    <div class="tab active" id="tabUnlock">문 열기</div>
+    <div class="tab" id="tabRegister">카드 등록</div>
+  </div>
+
+  <!-- 문 열기 화면 -->
+  <div id="unlockScreen">
+    <div class="lock-wrap">
+      <div class="lock-circle" id="lockCircle">🔒</div>
+    </div>
+    <h1>스마트 도어락</h1>
+    <p class="status" id="statusText">비밀번호 4자리를 입력하세요</p>
+    <div class="dots" id="dots"></div>
+    <div class="keypad" id="keypad"></div>
+    <button class="btn btn-nfc" id="nfcBtn">📱 카드 태그하기 (NFC)</button>
+    <button class="btn btn-bell" id="bellBtn">🔔 띵동</button>
+  </div>
+
+  <!-- 카드 등록 화면 -->
+  <div id="registerScreen" class="hidden">
+    <h1>카드 등록</h1>
+    <p class="note">등록된 카드를 태그하면 문이 열려요.<br>실제 NFC 인식은 안드로이드 + 크롬 브라우저에서만 작동해요.</p>
+    <div class="card-list" id="cardList"></div>
+    <button class="btn btn-nfc" id="registerBtn">📱 새 카드 태그해서 등록</button>
+    <p class="status" id="registerStatus"></p>
+  </div>
+
+  <p class="footer">스마트홈 · 도어락 시스템</p>
+</div>
+
+<script>
+const tabUnlock = document.getElementById('tabUnlock');
+const tabRegister = document.getElementById('tabRegister');
+const unlockScreen = document.getElementById('unlockScreen');
+const registerScreen = document.getElementById('registerScreen');
+
+const dotsEl = document.getElementById('dots');
+const statusText = document.getElementById('statusText');
+const keypad = document.getElementById('keypad');
+const nfcBtn = document.getElementById('nfcBtn');
+const bellBtn = document.getElementById('bellBtn');
+const lockCircle = document.getElementById('lockCircle');
+
+const cardList = document.getElementById('cardList');
+const registerBtn = document.getElementById('registerBtn');
+const registerStatus = document.getElementById('registerStatus');
+
+const CORRECT_PIN = "1234";
+let entered = "";
+
+const nfcSupported = 'NDEFReader' in window;
+
+// ---- 탭 전환 ----
+tabUnlock.addEventListener('click', () => {
+  tabUnlock.classList.add('active');
+  tabRegister.classList.remove('active');
+  unlockScreen.classList.remove('hidden');
+  registerScreen.classList.add('hidden');
+});
+tabRegister.addEventListener('click', () => {
+  tabRegister.classList.add('active');
+  tabUnlock.classList.remove('active');
+  registerScreen.classList.remove('hidden');
+  unlockScreen.classList.add('hidden');
+  renderCardList();
+});
+
+// ---- 등록된 카드 저장/불러오기 ----
+function getCards(){
+  try{
+    return JSON.parse(localStorage.getItem('registeredCards') || '[]');
+  }catch(e){
+    return [];
+  }
+}
+function saveCards(cards){
+  localStorage.setItem('registeredCards', JSON.stringify(cards));
+}
+
+function renderCardList(){
+  const cards = getCards();
+  if(cards.length === 0){
+    cardList.innerHTML = '<p class="empty">등록된 카드가 없어요</p>';
+    return;
+  }
+  cardList.innerHTML = "";
+  cards.forEach((card, idx) => {
+    const item = document.createElement('div');
+    item.className = 'card-item';
+    item.innerHTML =
+      '<div><div>' + card.name + '</div><div class="id">' + card.id + '</div></div>' +
+      '<button class="remove-btn" data-idx="' + idx + '">삭제</button>';
+    cardList.appendChild(item);
+  });
+  cardList.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cards = getCards();
+      cards.splice(Number(btn.dataset.idx), 1);
+      saveCards(cards);
+      renderCardList();
+    });
+  });
+}
+
+// ---- 카드 등록 (진짜 NFC 스캔) ----
+registerBtn.addEventListener('click', async () => {
+  if(!nfcSupported){
+    registerStatus.textContent = '이 기기/브라우저는 NFC를 지원 안 해요 (안드로이드+크롬 필요)';
+    return;
+  }
+  try{
+    const reader = new NDEFReader();
+    await reader.scan();
+    registerStatus.textContent = '카드를 폰 뒷면에 대주세요...';
+    reader.onreading = (event) => {
+      const cardId = event.serialNumber || ('card-' + Date.now());
+      const cards = getCards();
+      if(cards.some(c => c.id === cardId)){
+        registerStatus.textContent = '이미 등록된 카드예요';
+        return;
+      }
+      const name = '카드 ' + (cards.length + 1);
+      cards.push({ id: cardId, name: name });
+      saveCards(cards);
+      registerStatus.textContent = name + ' 등록 완료!';
+      renderCardList();
+    };
+    reader.onreadingerror = () => {
+      registerStatus.textContent = '카드를 읽지 못했어요, 다시 시도해줘';
+    };
+  }catch(e){
+    registerStatus.textContent = 'NFC 권한이 필요해요 (설정에서 허용해줘)';
+  }
+});
+
+// ---- 비밀번호 키패드 ----
+function renderDots(){
+  dotsEl.innerHTML = "";
+  for(let i=0;i<4;i++){
+    const d = document.createElement('div');
+    d.className = "dot" + (i < entered.length ? " filled" : "");
+    dotsEl.appendChild(d);
+  }
+}
+renderDots();
+
+const keyLabels = [
+  {k:"1"},{k:"2"},{k:"3"},
+  {k:"4"},{k:"5"},{k:"6"},
+  {k:"7"},{k:"8"},{k:"9"},
+  {k:"*", label:"⌫"},{k:"0"},{k:"#", label:"🔒"}
+];
+
+keyLabels.forEach(item => {
+  const btn = document.createElement('button');
+  btn.className = "key";
+  btn.textContent = item.label || item.k;
+  btn.addEventListener('click', () => handleKey(item.k));
+  keypad.appendChild(btn);
+});
+
+function handleKey(k){
+  if(k === "*"){
+    entered = "";
+    statusText.textContent = "비밀번호 4자리를 입력하세요";
+    renderDots();
+    return;
+  }
+  if(k === "#"){
+    checkPin();
+    return;
+  }
+  if(entered.length < 4){
+    entered += k;
+    renderDots();
+  }
+  if(entered.length === 4){
+    checkPin();
+  }
+}
+
+function flashUnlocked(){
+  lockCircle.textContent = "🔓";
+  setTimeout(()=>{ lockCircle.textContent = "🔒"; }, 2000);
+}
+
+function checkPin(){
+  if(entered === CORRECT_PIN){
+    statusText.textContent = "문이 열렸습니다";
+    flashUnlocked();
+  } else {
+    statusText.textContent = "비밀번호가 틀렸어요";
+  }
+  entered = "";
+  setTimeout(renderDots, 50);
+}
+
+// ---- 문 열기용 NFC 태그 (등록된 카드인지 확인) ----
+nfcBtn.addEventListener('click', async () => {
+  if(!nfcSupported){
+    statusText.textContent = "이 기기는 NFC를 지원 안 해요";
+    return;
+  }
+  try{
+    const reader = new NDEFReader();
+    await reader.scan();
+    statusText.textContent = "카드를 폰에 대주세요";
+    reader.onreading = (event) => {
+      const cardId = event.serialNumber;
+      const cards = getCards();
+      const known = cards.find(c => c.id === cardId);
+      if(known){
+        statusText.textContent = "문이 열렸습니다 (" + known.name + ")";
+        flashUnlocked();
+      } else {
+        statusText.textContent = "등록되지 않은 카드예요";
+      }
+    };
+    reader.onreadingerror = () => {
+      statusText.textContent = "카드를 읽지 못했어요";
+    };
+  }catch(e){
+    statusText.textContent = "NFC 권한이 필요해요";
+  }
+});
+
+bellBtn.addEventListener('click', () => {
+  statusText.textContent = "초인종을 눌렀습니다";
+});
+</script>
+
+</body>
+</html>
